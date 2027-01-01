@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const G = require('../game.js');
+const G = require('../app/game.js');
 
 const ready = (players, teams, per) => {
   const s = G.create({ names: Array(players).fill(''), teamCount: teams, cardsPer: per });

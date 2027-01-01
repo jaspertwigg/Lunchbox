@@ -42,8 +42,9 @@
 
   /* ---------- screens ---------- */
   const screens = {
-    home: () => `<div class="scene"><div class="wrap"><h1>Lunchbox</h1>${lunchbox(9)}<p>Write cards, fill the lunchbox, and get your team to guess them. One phone, passed around.</p>${btn('setup', 'New game')}</div></div>
-      <div class="wrap"><div class="panel"><h2>Three rounds, same cards</h2>${roundList()}<p>Every card guessed is a point. Most points after three rounds wins.</p></div></div>`,
+    home: () => `<div class="scene"><div class="wrap"><h1>Lunchbox</h1>${lunchbox(9)}<p>Write cards, fill the lunchbox, and get your team to guess them. One phone, passed around.</p>${btn('setup', 'New game')}${btn('share', 'Share the app', 'plain')}</div></div>
+      <div class="wrap"><div class="panel"><h2>Three rounds, same cards</h2>${roundList()}<p>Every card guessed is a point. Most points after three rounds wins.</p></div>
+      ${navigator.standalone ? '' : `<div class="panel install"><h2>Add it to your phone</h2><ul><li>iPhone: in Safari, tap Share, then Add to Home Screen.</li><li>Android: in Chrome, tap the ⋮ menu, then Add to Home screen.</li></ul><p>It then opens like any other app and works without internet.</p></div>`}</div>`,
 
     setup: () => `${bar()}<div class="wrap grow"><h1>Who’s playing?</h1>
       <div class="panel">${S.names.map((n, i) => `<div class="name"><input id="name-${i}" data-name="${i}" value="${esc(n)}" maxlength="24" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off" autocapitalize="words" enterkeyhint="next">${S.names.length > G.MIN_PLAYERS ? `<button data-remove="${i}" aria-label="Remove player ${i + 1}">×</button>` : ''}</div>`).join('')}
@@ -174,6 +175,13 @@
   const acts = {
     menu: () => openMenu(), close: () => menu.close(), quit: () => openMenu(true),
     'quit-yes': () => { stop(); keepAwake(false); S = G.create(S); menu.close(); },
+    share: async () => {
+      const url = location.href.split('#')[0], b = app.querySelector('[data-do=share]');
+      try {
+        if (navigator.share) await navigator.share({ title: 'Lunchbox', text: 'Lunchbox: a party game for one phone.', url });
+        else { await navigator.clipboard.writeText(url); b.textContent = say.textContent = 'Link copied'; }
+      } catch (e) { if (e.name !== 'AbortError') b.textContent = say.textContent = url; }
+    },
     setup: () => { S.phase = 'setup'; render(); },
     add: () => { S.names.push(''); render(); document.getElementById(`name-${S.names.length - 1}`).focus(); },
     write: () => {
@@ -242,14 +250,9 @@
   // Leaving the page mid-turn pauses it and hides the card.
   document.addEventListener('visibilitychange', () => { if (document.hidden && S?.phase === 'play' && !menu.open) openMenu(); });
 
-  const boot = data => {
-    const old = data?.v === 1 ? data : load();
-    S = old?.v === 1 && screens[old.phase] ? old : G.create();
-    if (S.phase === 'write') S.open = false;
-    render();
-    if (S.phase === 'play') openMenu();
-  };
-  const hot = window.claude?.hot;
-  hot?.snapshot?.(() => S);
-  if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+  const old = load();
+  S = old?.v === 1 && screens[old.phase] ? old : G.create();
+  if (S.phase === 'write') S.open = false;
+  render();
+  if (S.phase === 'play') openMenu();
 }
